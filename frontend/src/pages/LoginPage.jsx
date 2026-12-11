@@ -22,6 +22,10 @@ function LoginPage() {
         password,
       });
 
+      // Bu sekme/pencere için oturum işareti. Tarayıcı kapanınca silinir ve
+      // kullanıcı yeniden giriş yapmak zorunda kalır.
+      sessionStorage.setItem("clover_session", "1");
+
       navigate("/dashboard");
     } catch (err) {
       setError(err.response?.data?.message || "Giriş yapılırken hata oluştu.");

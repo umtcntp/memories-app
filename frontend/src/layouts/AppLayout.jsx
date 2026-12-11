@@ -15,6 +15,21 @@ function AppLayout() {
   const firstNav = useRef(true);
 
   async function checkAuth() {
+    // Tarayıcı kapanınca oturum bitsin: oturum işareti sessionStorage'da tutulur.
+    // sessionStorage sekme/pencere kapanınca silinir. İşaret yoksa (tarayıcı
+    // yeniden açılmış demektir) çerez bir şekilde geri yüklenmiş olsa bile
+    // çıkış yaptırıp yeniden giriş isteriz.
+    if (!sessionStorage.getItem("clover_session")) {
+      try {
+        await axiosClient.post("/auth/logout");
+      } catch (error) {
+        // çerez zaten yoksa sorun değil
+      }
+      setCheckingAuth(false);
+      navigate("/login");
+      return;
+    }
+
     try {
       const response = await axiosClient.get("/auth/me");
       setUser(response.data.user);
@@ -34,6 +49,7 @@ function AppLayout() {
     try {
       stopTracking();
       trackingStarted.current = false;
+      sessionStorage.removeItem("clover_session");
       await axiosClient.post("/auth/logout");
       navigate("/login");
     } catch (error) {
