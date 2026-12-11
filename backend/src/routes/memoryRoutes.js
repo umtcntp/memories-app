@@ -1,6 +1,7 @@
 const express = require("express");
 const Memory = require("../models/Memory");
 const { protect, allowRoles } = require("../middlewares/authMiddleware");
+const { logActivity } = require("../utils/activityLogger");
 
 const router = express.Router();
 
@@ -115,6 +116,16 @@ router.post("/", protect, async (req, res) => {
             isFavorite,
         });
 
+        logActivity(req, {
+            type: "action",
+            action: "memory.create",
+            path: req.originalUrl,
+            method: "POST",
+            statusCode: 201,
+            label: memory.title,
+            details: { memoryId: memory._id, type: memory.type },
+        });
+
         res.status(201).json({
             message: "Anı oluşturuldu.",
             data: memory,
@@ -142,6 +153,16 @@ router.put("/:id", protect, async (req, res) => {
             });
         }
 
+        logActivity(req, {
+            type: "action",
+            action: "memory.update",
+            path: req.originalUrl,
+            method: "PUT",
+            statusCode: 200,
+            label: memory.title,
+            details: { memoryId: memory._id, fields: Object.keys(req.body || {}) },
+        });
+
         res.json({
             message: "Anı güncellendi.",
             data: memory,
@@ -165,6 +186,16 @@ router.delete("/:id", protect, async (req, res) => {
                 message: "Anı bulunamadı.",
             });
         }
+
+        logActivity(req, {
+            type: "action",
+            action: "memory.delete",
+            path: req.originalUrl,
+            method: "DELETE",
+            statusCode: 200,
+            label: memory.title,
+            details: { memoryId: memory._id, type: memory.type },
+        });
 
         res.json({
             message: "Anı silindi.",

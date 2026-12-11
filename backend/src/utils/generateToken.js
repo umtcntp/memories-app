@@ -9,7 +9,9 @@ function generateToken(user) {
     },
     process.env.JWT_SECRET,
     {
-      expiresIn: process.env.JWT_EXPIRES_IN || "7d",
+      // Oturum çereziyle birlikte üst sınır. .env'de JWT_EXPIRES_IN ayarlanır
+      // (canlıda 8h). Tanımlı değilse güvenli varsayılan 8 saat.
+      expiresIn: process.env.JWT_EXPIRES_IN || "8h",
     }
   );
 }

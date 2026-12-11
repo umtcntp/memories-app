@@ -3,17 +3,20 @@ const User = require("../models/User");
 const generateToken = require("../utils/generateToken");
 const { protect } = require("../middlewares/authMiddleware");
 const sendLoginNotification = require("../utils/sendLoginNotification");
+const { logActivity } = require("../utils/activityLogger");
 
 const router = express.Router();
 
 function getCookieOptions() {
   const isProduction = process.env.NODE_ENV === "production";
 
+  // maxAge YOK → oturum çerezi. Tarayıcı kapanınca çerez silinir ve
+  // kullanıcı yeniden giriş yapmak zorunda kalır. JWT süresi (JWT_EXPIRES_IN)
+  // ayrıca üst sınırdır: çerez bir şekilde geri yüklense de süre dolunca çıkış olur.
   return {
     httpOnly: true,
     secure: isProduction,
     sameSite: isProduction ? "none" : "lax",
-    maxAge: 24 * 60 * 60 * 1000,
   };
 }
 
@@ -54,6 +57,18 @@ router.post("/login", async (req, res) => {
       console.error("Login notification mail error:", error.message);
     });
 
+    logActivity(req, {
+      user: user._id,
+      userName: user.name,
+      userEmail: user.email,
+      role: user.role,
+      type: "login",
+      action: "auth.login",
+      path: "/api/auth/login",
+      method: "POST",
+      statusCode: 200,
+    });
+
     res.json({
       message: "Giriş başarılı.",
       user: {
@@ -76,7 +91,32 @@ router.post("/login", async (req, res) => {
 /**
  * POST /api/auth/logout
  */
-router.post("/logout", (req, res) => {
+router.post("/logout", async (req, res) => {
+  // Kimliği çerezden en iyi çabayla çöz (geçersizse yine çıkış yapılır).
+  try {
+    const jwt = require("jsonwebtoken");
+    const token = req.cookies?.token;
+    if (token) {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const user = await User.findById(decoded.id).select("name email role");
+      if (user) {
+        await logActivity(req, {
+          user: user._id,
+          userName: user.name,
+          userEmail: user.email,
+          role: user.role,
+          type: "logout",
+          action: "auth.logout",
+          path: "/api/auth/logout",
+          method: "POST",
+          statusCode: 200,
+        });
+      }
+    }
+  } catch (error) {
+    // kimlik çözülemedi; sessizce geç
+  }
+
   res.clearCookie("token", getCookieOptions());
 
   res.json({

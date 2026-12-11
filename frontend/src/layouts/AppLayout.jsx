@@ -1,19 +1,27 @@
-import { useEffect, useState } from "react";
-import { Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
 import Sidebar from "../components/Sidebar";
 import CloverIcon from "../components/CloverIcon";
+import { startTracking, stopTracking, trackPageView } from "../utils/tracker";
 
 function AppLayout() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [user, setUser] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const trackingStarted = useRef(false);
+  const firstNav = useRef(true);
 
   async function checkAuth() {
     try {
       const response = await axiosClient.get("/auth/me");
       setUser(response.data.user);
+      if (!trackingStarted.current) {
+        startTracking(response.data.user);
+        trackingStarted.current = true;
+      }
     } catch (error) {
       console.error(error);
       navigate("/login");
@@ -24,6 +32,8 @@ function AppLayout() {
 
   async function handleLogout() {
     try {
+      stopTracking();
+      trackingStarted.current = false;
       await axiosClient.post("/auth/logout");
       navigate("/login");
     } catch (error) {
@@ -33,7 +43,22 @@ function AppLayout() {
 
   useEffect(() => {
     checkAuth();
+    return () => {
+      stopTracking();
+      trackingStarted.current = false;
+    };
   }, []);
+
+  // Sayfa (rota) geçişlerini kaydet. İlk görüntüleme startTracking içinde atılır.
+  useEffect(() => {
+    if (firstNav.current) {
+      firstNav.current = false;
+      return;
+    }
+    if (trackingStarted.current) {
+      trackPageView(location.pathname);
+    }
+  }, [location.pathname]);
 
   if (checkingAuth) {
     return (

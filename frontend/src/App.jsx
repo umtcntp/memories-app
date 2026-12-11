@@ -12,6 +12,7 @@ import VideosPage from "./pages/VideosPage";
 import NewMemoryPage from "./pages/NewMemoryPage";
 import AdminMemoriesPage from "./pages/AdminMemoriesPage";
 import EditMemoryPage from "./pages/EditMemoryPage";
+import ActivityLogPage from "./pages/ActivityLogPage";
 
 function App() {
   return (
@@ -31,6 +32,7 @@ function App() {
         <Route path="/admin/memories/new" element={<NewMemoryPage />} />
         <Route path="/admin/memories" element={<AdminMemoriesPage />} />
         <Route path="/admin/memories/:id/edit" element={<EditMemoryPage />} />
+        <Route path="/admin/activity" element={<ActivityLogPage />} />
       </Route>
     </Routes>
   );
