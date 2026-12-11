@@ -42,6 +42,7 @@ export default function ActivityLogPage() {
   const [logs, setLogs] = useState([]);
   const [pageInfo, setPageInfo] = useState({ page: 1, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [error, setError] = useState(null);
 
   const [filters, setFilters] = useState({ user: "", type: "", from: "", to: "" });
@@ -84,6 +85,29 @@ export default function ActivityLogPage() {
       else setError("Loglar alınamadı.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function clearAllLogs() {
+    const ok = window.confirm(
+      "Tüm loglar ve süre kayıtları kalıcı olarak silinecek. Bu işlem geri alınamaz. Emin misin?"
+    );
+    if (!ok) return;
+
+    setClearing(true);
+    try {
+      await axiosClient.delete("/activity");
+      setPage(1);
+      setSummary([]);
+      setLogs([]);
+      await loadSummary();
+      await loadLogs();
+      setError(null);
+    } catch (err) {
+      if (err.response?.status === 403) setError("Bu işlem yalnız admin içindir.");
+      else setError("Loglar silinemedi.");
+    } finally {
+      setClearing(false);
     }
   }
 
@@ -216,7 +240,15 @@ export default function ActivityLogPage() {
             setFilters({ user: "", type: "", from: "", to: "" });
           }}
         >
-          Temizle
+          Filtreleri Temizle
+        </button>
+
+        <button
+          onClick={clearAllLogs}
+          disabled={clearing}
+          className="ml-auto rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+        >
+          {clearing ? "Siliniyor..." : "Tüm Logları Sil"}
         </button>
       </div>
 

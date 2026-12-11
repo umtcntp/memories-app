@@ -245,4 +245,30 @@ router.get("/summary", protect, allowRoles("admin"), async (req, res) => {
   }
 });
 
+/**
+ * DELETE /api/activity
+ * Tüm aktivite loglarını ve oturum (süre) kayıtlarını siler. Yalnız admin.
+ * İsteğe bağlı ?user=<e-posta> ile yalnız o kullanıcının kayıtları silinir.
+ */
+router.delete("/", protect, allowRoles("admin"), async (req, res) => {
+  try {
+    const filter = {};
+    if (req.query.user) filter.userEmail = String(req.query.user).toLowerCase();
+
+    const [logs, sessions] = await Promise.all([
+      ActivityLog.deleteMany(filter),
+      UserSession.deleteMany(filter),
+    ]);
+
+    res.json({
+      ok: true,
+      deletedLogs: logs.deletedCount || 0,
+      deletedSessions: sessions.deletedCount || 0,
+    });
+  } catch (error) {
+    console.error("Activity clear error:", error.message);
+    res.status(500).json({ message: "Loglar silinirken hata oluştu." });
+  }
+});
+
 module.exports = router;
