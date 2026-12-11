@@ -6,6 +6,7 @@ const authRoutes = require("./routes/authRoutes");
 const healthRoutes = require("./routes/healthRoutes");
 const mediaRoutes = require("./routes/mediaRoutes");
 const driveRoutes = require("./routes/driveRoutes");
+const activityRoutes = require("./routes/activityRoutes");
 
 const {
     getAuthUrl,
@@ -14,6 +15,9 @@ const {
 } = require("./config/googleDrive");
 
 const app = express();
+
+// Caddy ters vekili arkasındayız; gerçek istemci IP'si X-Forwarded-For'tan okunsun.
+app.set("trust proxy", true);
 
 app.use(
     cors({
@@ -29,6 +33,7 @@ app.use("/api/media", mediaRoutes);
 app.use("/api/memories", memoryRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/drive", driveRoutes);
+app.use("/api/activity", activityRoutes);
 
 app.get("/", (req, res) => {
     const hasToken = setSavedCredentials();

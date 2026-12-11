@@ -17,8 +17,13 @@ const menuItems = [
     { label: "Anı Ekle", icon: "+", path: "/admin/memories/new" },
 ];
 
+// Yalnız admin görür
+const adminItems = [{ label: "Kullanıcı Logları", icon: "📊", path: "/admin/activity" }];
+
 function Sidebar({ user, onLogout }) {
     const todayNote = getTodayDailyNote(dailyNotes);
+    const items =
+        user?.role === "admin" ? [...menuItems, ...adminItems] : menuItems;
     return (
         <aside className="hidden min-h-screen w-72 shrink-0 border-r border-green-100 bg-white/70 px-6 py-8 lg:flex lg:flex-col">
             <div className="mb-10 flex items-center gap-3">
@@ -37,7 +42,7 @@ function Sidebar({ user, onLogout }) {
             </div>
 
             <nav className="space-y-2">
-                {menuItems.map((item) => (
+                {items.map((item) => (
                     <NavLink
                         key={item.label}
                         to={item.path}
